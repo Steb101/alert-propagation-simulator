@@ -5,6 +5,16 @@ def _read_input_file_path() -> Path:
     return Path(input())
 
 
+def parse_text(text):
+    info = []
+    for line in text:
+        if line[0] != '#':
+            if line.strip() != '':
+                info.append(line)
+    return info
+
+
+
 
 def simulation_length(text):
     for line in text:
@@ -22,15 +32,29 @@ def all_devices(text):
 
 
 
+def propagation_rules(text):
+    rules = {}
+    for line in text:
+        if line.startswith("PROPAGATE"):
+            sender, receiver, delay = map(int, line.split()[1:])
+            rules[sender] = [receiver, delay]
+    return rules
+
+
+
 def main() -> None:
     """Runs the simulation program in its entirety"""
     input_file_path = _read_input_file_path()
     path = input_file_path
     with path.open(mode='r') as text:
-        length = simulation_length(text)
-        devices = all_devices(text)
-    print(length)
-    print(devices)
+        lines = parse_text(text)
+        length = simulation_length(lines)
+        devices = all_devices(lines)
+        rules = propagation_rules(lines)
+        print(rules)
+        print(length)
+        print(devices)
+
 
 
 
