@@ -5,6 +5,7 @@ def _read_input_file_path() -> Path:
     return Path(input())
 
 
+
 def parse_text(text):
     info = []
     for line in text:
@@ -15,12 +16,13 @@ def parse_text(text):
 
 
 
-
 def simulation_length(text):
     for line in text:
         if line.startswith("LENGTH"):
             length = int(line.split()[1])
             return length
+
+
 
 def all_devices(text):
     devices = []
@@ -42,6 +44,17 @@ def propagation_rules(text):
 
 
 
+def alert_and_cancel(text):
+    lis = []
+    for line in text:
+        if line.startswith('ALERT') or line.startswith('CANCEL'):
+            device_id = line.split()[1]
+            message = line.split()[2]
+            delay = int(line.split()[3])
+            lis.append((device_id, message, delay))
+    return lis
+
+
 def main() -> None:
     """Runs the simulation program in its entirety"""
     input_file_path = _read_input_file_path()
@@ -51,9 +64,11 @@ def main() -> None:
         length = simulation_length(lines)
         devices = all_devices(lines)
         rules = propagation_rules(lines)
+        alertcancel = alert_and_cancel(lines)
         print(rules)
         print(length)
         print(devices)
+        print(alertcancel)
 
 
 
