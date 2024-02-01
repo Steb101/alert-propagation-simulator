@@ -1,65 +1,9 @@
-from pathlib import Path
-
-def _read_input_file_path() -> Path:
-    """Reads the input file path from the standard input"""
-    return Path(input())
-
-
-
-def parse_text(text):
-    info = []
-    for line in text:
-        if line[0] != '#':
-            if line.strip() != '':
-                info.append(line)
-    return info
-
-
-
-def simulation_length(text):
-    for line in text:
-        if line.startswith("LENGTH"):
-            length = int(line.split()[1])
-            return length
-
-
-
-def all_devices(text):
-    devices = []
-    for line in text:
-        if line.startswith("DEVICE"):
-            device = int(line.split()[1])
-            devices.append(device)
-    return devices
-
-
-
-def propagation_rules(text):
-    rules = {}
-    for line in text:
-        if line.startswith("PROPAGATE"):
-            sender, receiver, delay = map(int, line.split()[1:])
-            rules[sender] = [receiver, delay]
-    return rules
-
-
-
-def alert_and_cancel(text):
-    lis = []
-    for line in text:
-        if line.startswith('ALERT') or line.startswith('CANCEL'):
-            event_type = line.split()[0]
-            device_id = int(line.split()[1])
-            message = line.split()[2]
-            delay = int(line.split()[3])
-            lis.append((device_id, event_type, message, delay))
-    return lis
-
-
+from Setup import _read_input_file_path, parse_text, simulation_length, all_devices, propagation_rules, alert_and_cancel
 
 
 
 def run_simulation(length: int, rules: dict, alertcancel) -> None:
+    # Main simulation function that processes alerts and cancellations.
     devices = len(rules)
     alert_events = []
     cancel_events = []
@@ -77,7 +21,9 @@ def run_simulation(length: int, rules: dict, alertcancel) -> None:
     cancel_events.sort()
 
     current_time = 0
+    # Simulation loop runs until the specified length is reached.
     while current_time <= length:
+        # Processing alert events.
         while alert_events and alert_events[0][0] <= current_time:
             _, sender, message, received_count = alert_events.pop(0)
             receiver, delay = rules[sender]
@@ -89,6 +35,7 @@ def run_simulation(length: int, rules: dict, alertcancel) -> None:
                 alert_events.append((current_time + delay, receiver, message, received_count + 1))
                 alert_events.sort()
 
+        # Processing alert events.
         while cancel_events and cancel_events[0][0] <= current_time:
             _, sender, message, received_count, propagate = cancel_events.pop(0)
             receiver, delay = rules[sender]

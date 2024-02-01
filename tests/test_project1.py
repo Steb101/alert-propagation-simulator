@@ -1,6 +1,6 @@
 import unittest
-from project1 import parse_text, simulation_length, all_devices, propagation_rules, alert_and_cancel
-
+from Setup import  *
+from project1 import *
 class TestSimulation(unittest.TestCase):
 
     def setUp(self):
