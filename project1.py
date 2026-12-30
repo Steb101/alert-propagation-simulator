@@ -4,18 +4,18 @@ from Setup import _read_input_file_path, parse_text, simulation_length, all_devi
 
 def run_simulation(length: int, rules: dict, alertcancel) -> None:
     # Main simulation function that processes alerts and cancellations.
-    devices = len(rules)
     alert_events = []
     cancel_events = []
     print_lines = []
-    active_messages = {device: None for device in rules.keys()}
+    cancelled = set()  # (device, message) pairs that have seen a cancellation
 
+    # The last field is () for a scheduled event, or (source,) for an arrival.
     for action in alertcancel:
         device_id, event_type, message, delay = action
         if event_type == "ALERT":
-            alert_events.append((delay, device_id, message, 0))
+            alert_events.append((delay, device_id, message, ()))
         else:
-            cancel_events.append((delay, device_id, message, 0, True))
+            cancel_events.append((delay, device_id, message, ()))
 
     alert_events.sort()
     cancel_events.sort()
@@ -23,30 +23,40 @@ def run_simulation(length: int, rules: dict, alertcancel) -> None:
     current_time = 0
     # Simulation loop runs until the specified length is reached.
     while current_time <= length:
+        # Stops a cycle of zero-delay rules from looping within one instant.
+        sent_now = set()
+
         # Processing alert events.
         while alert_events and alert_events[0][0] <= current_time:
-            _, sender, message, received_count = alert_events.pop(0)
+            _, sender, message, source = alert_events.pop(0)
+            if source:
+                print_lines.append(f"@{current_time}: #{sender} RECEIVED ALERT FROM #{source[0]}: {message}")
+
+            if (sender, message) in cancelled or sender not in rules:
+                continue
             receiver, delay = rules[sender]
+            if delay <= 0 and ("ALERT", sender, message) in sent_now:
+                continue
+            sent_now.add(("ALERT", sender, message))
+            print_lines.append(f"@{current_time}: #{sender} SENT ALERT TO #{receiver}: {message}")
+            alert_events.append((current_time + delay, receiver, message, (sender,)))
+            alert_events.sort()
 
-            if received_count < devices and active_messages[sender] != message:
-                active_messages[sender] = message
-                print_lines.append(f"@{current_time}: #{sender} SENT ALERT TO #{receiver}: {message}")
-                print_lines.append(f"@{current_time + delay}: #{receiver} RECEIVED ALERT FROM #{sender}: {message}")
-                alert_events.append((current_time + delay, receiver, message, received_count + 1))
-                alert_events.sort()
-
-        # Processing alert events.
+        # Processing cancellation events.
         while cancel_events and cancel_events[0][0] <= current_time:
-            _, sender, message, received_count, propagate = cancel_events.pop(0)
-            receiver, delay = rules[sender]
+            _, sender, message, source = cancel_events.pop(0)
+            if source:
+                print_lines.append(f"@{current_time}: #{sender} RECEIVED CANCELLATION FROM #{source[0]}: {message}")
 
-            if received_count < devices and active_messages[sender] == message:
-                active_messages[sender] = None
-                print_lines.append(f"@{current_time}: #{sender} SENT CANCELLATION TO #{receiver}: {message}")
-                print_lines.append(f"@{current_time + delay}: #{receiver} RECEIVED CANCELLATION FROM #{sender}: {message}")
-                if propagate:
-                    cancel_events.append((current_time + delay, receiver, message, received_count + 1, False))
-                cancel_events.sort()
+            if (sender, message) in cancelled:
+                continue
+            cancelled.add((sender, message))
+            if sender not in rules:
+                continue
+            receiver, delay = rules[sender]
+            print_lines.append(f"@{current_time}: #{sender} SENT CANCELLATION TO #{receiver}: {message}")
+            cancel_events.append((current_time + delay, receiver, message, (sender,)))
+            cancel_events.sort()
 
         current_time += 1
 
